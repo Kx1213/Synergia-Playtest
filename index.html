@@ -23,22 +23,21 @@ small{letter-spacing:.32em;font-weight:800;color:#f6b259}progress{width:85%;heig
 <progress id="progress" aria-label="Loading"></progress>
 <p id="message" role="status">Preparing your expedition…</p>
 <button id="again" hidden onclick="location.reload()">Retry</button></main></div>
-<div id="rotate"><main><small>SYNERGIA</small><p>Turn your device sideways to play.<br>请横屏游玩</p></main></div>
+<div id="rotate"><main><small>SYNERGIA</small><p>Turn your device sideways to play.</p></main></div>
 <!-- INLINE_ASSETS -->
 <script src="index.js"></script>
 <script>
-const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102013356,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102014844,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const msg=document.querySelector("#message"), bar=document.querySelector("#progress");
-const zh=navigator.language.startsWith("zh");
 function failed(error){
  console.error(error);
  bar.hidden=true;
  msg.textContent=String(error);
  const retry=document.querySelector("#again");
- retry.hidden=false;retry.textContent=zh?"重试":"Retry";
+ retry.hidden=false;
 }
 async function boot(){
- if(typeof Engine==="undefined")throw new Error(zh?"无法载入游戏，请检查网络。":"Game files unavailable. Check your connection and retry.");
+ if(typeof Engine==="undefined")throw new Error("Game files unavailable. Check your connection and retry.");
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length)throw new Error(missing.join(" · "));
  const engine=new Engine(config);
@@ -46,7 +45,7 @@ async function boot(){
   if(!(total>0))return;
   bar.max=total;bar.value=loaded;
   const pct=Math.min(100,Math.floor(100*loaded/total));
-  msg.textContent=pct===100?(zh?"正在准备战场…":"Preparing the battlefield…"):(zh?"载入中  ":"Loading  ")+pct+"%";
+  msg.textContent=pct===100?"Preparing the battlefield…":"Loading  "+pct+"%";
  }});
  document.querySelector("#loading").hidden=true;
  document.querySelector("#canvas").focus();
