@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120e29">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23120e29'/%3E%3Cpath fill='%23ffdf82' d='M10 4h18l-4 6H12l13 10-4 8H3l4-6h12L6 12z'/%3E%3C/svg%3E">
+<title>Synergia · Playtest</title>
+<style>
+*{box-sizing:border-box}body,html{margin:0;width:100%;height:100%;background:#120e29;color:#fff3d2;overflow:hidden;touch-action:none;font-family:system-ui,sans-serif}
+#canvas{display:block;width:100%;height:100%;outline:0}
+#loading,#rotate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 125%,#622040,#211537 48%,#0a0a20);text-align:center;z-index:2}
+#loading[hidden],#rotate{display:none}
+main{width:min(540px,84vw)}h1{margin:6px 0 14px;font:bold italic clamp(32px,8vw,68px)/1.05 system-ui;letter-spacing:.045em;text-shadow:-3px 4px #ad3537,0 9px #160817}
+small{letter-spacing:.32em;font-weight:800;color:#f6b259}progress{width:85%;height:12px;accent-color:#ffe072}p{font-weight:500;line-height:1.45;font-size:clamp(13px,2vw,17px);margin:14px 0}
+#again{padding:.7em 2.2em;color:#211537;background:#ffdd73;font:700 16px system-ui;border:0;cursor:pointer}
+@media (orientation:portrait){#rotate{display:grid;z-index:3}}
+</style>
+
+</head><body>
+<canvas id="canvas" tabindex="0" aria-label="Synergia"></canvas>
+<div id="loading"><main><small>◆ PLAYTEST ◆</small><h1>SYNERGIA</h1>
+<progress id="progress" aria-label="Loading"></progress>
+<p id="message" role="status">Preparing your expedition…</p>
+<button id="again" hidden onclick="location.reload()">Retry</button></main></div>
+<div id="rotate"><main><small>SYNERGIA</small><p>Turn your device sideways to play.<br>请横屏游玩</p></main></div>
+<!-- INLINE_ASSETS -->
+<script src="index.js"></script>
+<script>
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102013356,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const msg=document.querySelector("#message"), bar=document.querySelector("#progress");
+const zh=navigator.language.startsWith("zh");
+function failed(error){
+ console.error(error);
+ bar.hidden=true;
+ msg.textContent=String(error);
+ const retry=document.querySelector("#again");
+ retry.hidden=false;retry.textContent=zh?"重试":"Retry";
+}
+async function boot(){
+ if(typeof Engine==="undefined")throw new Error(zh?"无法载入游戏，请检查网络。":"Game files unavailable. Check your connection and retry.");
+ const missing=Engine.getMissingFeatures({threads:false});
+ if(missing.length)throw new Error(missing.join(" · "));
+ const engine=new Engine(config);
+ await engine.startGame({onProgress(loaded,total){
+  if(!(total>0))return;
+  bar.max=total;bar.value=loaded;
+  const pct=Math.min(100,Math.floor(100*loaded/total));
+  msg.textContent=pct===100?(zh?"正在准备战场…":"Preparing the battlefield…"):(zh?"载入中  ":"Loading  ")+pct+"%";
+ }});
+ document.querySelector("#loading").hidden=true;
+ document.querySelector("#canvas").focus();
+}
+document.addEventListener("contextmenu",e=>e.preventDefault());
+boot().catch(failed);
+</script></body></html>
+
