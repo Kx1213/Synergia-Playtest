@@ -27,7 +27,71 @@ small{letter-spacing:.32em;font-weight:800;color:#f6b259}progress{width:85%;heig
 <!-- INLINE_ASSETS -->
 <script src="index.js"></script>
 <script>
-const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102014844,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// One transport for the entire web session. Master stays muted in Godot.
+window.SynergiaMusic = (() => {
+ const key = "synergia.playtest.music";
+ let enabled = true, context, loading, retryAfter = 0;
+ try { enabled = localStorage.getItem(key) !== "off"; } catch {}
+
+ async function loadTrack() {
+  const response = await fetch("nine-lives.mp3");
+  if (!response.ok) throw new Error("Music unavailable (" + response.status + ")");
+  const buffer = await context.decodeAudioData(await response.arrayBuffer());
+  const track = context.createBufferSource();
+  track.buffer = buffer;
+  // Play the arcade pickup once, then return to the hook on the last drum hit.
+  track.loop = true;
+  track.loopStart = 2.426;
+  track.loopEnd = 43.390;
+  const level = context.createGain();
+  level.gain.value = 0.36;
+  track.connect(level).connect(context.destination);
+  track.start();
+ }
+
+ function sync() {
+  if (!context) return;
+  if (!enabled || document.hidden) {
+   context.suspend().catch(() => {});
+   return;
+  }
+  if (context.state !== "running") context.resume().catch(() => {});
+  if (!loading && Date.now() >= retryAfter) {
+   loading = loadTrack().catch(error => {
+    console.warn("Synergia music", error);
+    loading = null;
+    retryAfter = Date.now() + 15000;
+   });
+  }
+ }
+
+ function unlock() {
+  if (document.hidden || !enabled) return;
+  if (!context) {
+   const Audio = window.AudioContext || window.webkitAudioContext;
+   if (!Audio) return;
+   context = new Audio({latencyHint:"playback"});
+  }
+  sync();
+ }
+
+ // Listen in capture phase so the same input also reaches the game.
+ for (const event of ["pointerdown", "touchend", "keydown", "click"]) {
+  document.addEventListener(event, unlock, {capture:true, passive:true});
+ }
+ document.addEventListener("visibilitychange", sync);
+ window.addEventListener("pagehide", () => context?.suspend().catch(() => {}));
+ window.addEventListener("pageshow", sync);
+ return {
+  isEnabled: () => enabled,
+  setEnabled(value) {
+   enabled = value;
+   try { localStorage.setItem(key, enabled ? "on" : "off"); } catch {}
+   if (enabled) unlock(); else sync();
+  }
+ };
+})();
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102015532,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const msg=document.querySelector("#message"), bar=document.querySelector("#progress");
 function failed(error){
  console.error(error);
